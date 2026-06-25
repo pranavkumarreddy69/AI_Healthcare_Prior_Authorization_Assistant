@@ -1,6 +1,7 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const userModel = require('../models/userModel');
+const auditService = require('../services/auditService');
 
 /**
  * Generate a JWT token for the user
@@ -84,8 +85,22 @@ async function login(req, res) {
       return res.status(401).json({ error: 'Invalid email or password.' });
     }
 
+    // Block disabled accounts on login
+    if (user.is_enabled === false) {
+      return res.status(401).json({ error: 'Your account has been disabled. Please contact an administrator.' });
+    }
+
     // Generate JWT token
     const token = generateToken(user);
+
+    // Audit log user login
+    await auditService.logEvent({
+      actorId: user.id,
+      action: 'USER_LOGIN',
+      targetType: 'users',
+      targetId: user.id,
+      details: { email: user.email, role: user.role }
+    });
 
     res.status(200).json({
       message: 'Logged in successfully.',
@@ -124,8 +139,30 @@ async function getMe(req, res) {
   });
 }
 
+/**
+ * Handle user logout
+ */
+async function logout(req, res) {
+  try {
+    // Audit log logout event
+    await auditService.logEvent({
+      actorId: req.user.id,
+      action: 'USER_LOGOUT',
+      targetType: 'users',
+      targetId: req.user.id,
+      details: { email: req.user.email, role: req.user.role }
+    });
+
+    res.status(200).json({ message: 'Logged out successfully.' });
+  } catch (error) {
+    console.error('Logout error:', error);
+    res.status(500).json({ error: 'Internal server error during logout.' });
+  }
+}
+
 module.exports = {
   register,
   login,
-  getMe
+  getMe,
+  logout
 };

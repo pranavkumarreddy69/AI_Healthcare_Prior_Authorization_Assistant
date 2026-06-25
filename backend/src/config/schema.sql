@@ -39,6 +39,7 @@ CREATE TABLE IF NOT EXISTS prior_auth_requests (
     supabase_file_url TEXT NOT NULL,
     raw_text TEXT,
     ai_summary JSONB,
+    assigned_reviewer_id INT REFERENCES users(id) ON DELETE SET NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );

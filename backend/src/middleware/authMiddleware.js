@@ -22,6 +22,11 @@ async function requireAuth(req, res, next) {
       return res.status(401).json({ error: 'User associated with this token no longer exists.' });
     }
 
+    // Block disabled accounts
+    if (user.is_enabled === false) {
+      return res.status(401).json({ error: 'Your account has been disabled. Please contact an administrator.' });
+    }
+
     // Attach user payload to request
     req.user = user;
     next();

@@ -19,7 +19,9 @@ export default function Login() {
 
     try {
       const user = await login(email, password);
-      if (user.role === 'REVIEWER') {
+      if (user.role === 'ADMIN') {
+        navigate('/admin/dashboard');
+      } else if (user.role === 'REVIEWER') {
         navigate('/reviewer/dashboard');
       } else {
         navigate('/provider/dashboard');

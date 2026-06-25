@@ -1,6 +1,7 @@
 const requestModel = require('../models/requestModel');
 const aiService = require('../services/aiService');
 const { USER_ROLES, REQUEST_STATUS } = require('../config/constants');
+const auditService = require('../services/auditService');
 
 /**
  * Submit a prior authorization request
@@ -37,6 +38,15 @@ async function createRequest(req, res) {
     // 2. Log PENDING status log
     await requestModel.logStatusChange(request.id, 'PENDING', req.user.id, 'Initial request submission.');
 
+    // Audit log the attached PDF file upload
+    await auditService.logEvent({
+      actorId: req.user.id,
+      action: 'PDF_UPLOAD',
+      targetType: 'prior_auth_requests',
+      targetId: request.id,
+      details: { supabaseFileUrl }
+    });
+
     // 3. Trigger FastAPI AI document parsing & summarization
     try {
       const aiResult = await aiService.processClinicalDocument(request.id, supabaseFileUrl);
@@ -66,6 +76,15 @@ async function createRequest(req, res) {
         null,
         `AI medical document analysis completed. Gemini decision: ${recommendedDecision || 'UNDER_REVIEW'} (Confidence: ${((aiResult.aiSummary?.confidence_score || 0.0) * 100).toFixed(0)}%)`
       );
+
+      // Audit log the AI summary generation event
+      await auditService.logEvent({
+        actorId: null, // System event
+        action: 'AI_SUMMARY_GENERATION',
+        targetType: 'prior_auth_requests',
+        targetId: request.id,
+        details: { recommendedDecision, confidenceScore: aiResult.aiSummary?.confidence_score }
+      });
 
       return res.status(201).json({
         message: 'Prior authorization request submitted and analyzed successfully.',

@@ -5,11 +5,13 @@ import {
   FilePlus, 
   LogOut, 
   FileText, 
-  Activity 
+  Activity,
+  Users,
+  ClipboardList
 } from 'lucide-react';
 
 export default function Sidebar() {
-  const { user, logout, isProvider } = useAuth();
+  const { user, logout } = useAuth();
 
   const activeClass = "flex items-center gap-3 px-4 py-3 rounded-lg text-blue-700 bg-blue-50 font-medium transition-colors";
   const inactiveClass = "flex items-center gap-3 px-4 py-3 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors";
@@ -24,7 +26,33 @@ export default function Sidebar() {
 
       {/* Navigation Links */}
       <nav className="flex-1 p-4 space-y-1">
-        {isProvider ? (
+        {user?.role === 'ADMIN' && (
+          <>
+            <NavLink 
+              to="/admin/dashboard" 
+              className={({ isActive }) => isActive ? activeClass : inactiveClass}
+            >
+              <LayoutDashboard className="h-5 w-5" />
+              Dashboard
+            </NavLink>
+            <NavLink 
+              to="/admin/users" 
+              className={({ isActive }) => isActive ? activeClass : inactiveClass}
+            >
+              <Users className="h-5 w-5" />
+              User Management
+            </NavLink>
+            <NavLink 
+              to="/admin/requests" 
+              className={({ isActive }) => isActive ? activeClass : inactiveClass}
+            >
+              <ClipboardList className="h-5 w-5" />
+              Request Assignment
+            </NavLink>
+          </>
+        )}
+
+        {user?.role === 'PROVIDER' && (
           <>
             <NavLink 
               to="/provider/dashboard" 
@@ -42,7 +70,9 @@ export default function Sidebar() {
               New Authorization
             </NavLink>
           </>
-        ) : (
+        )}
+
+        {user?.role === 'REVIEWER' && (
           <NavLink 
             to="/reviewer/dashboard" 
             className={({ isActive }) => isActive ? activeClass : inactiveClass}

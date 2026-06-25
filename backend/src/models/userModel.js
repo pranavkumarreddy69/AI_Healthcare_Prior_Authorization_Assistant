@@ -18,7 +18,7 @@ async function findByEmail(email) {
  * @returns {Promise<object|null>}
  */
 async function findById(id) {
-  const sql = 'SELECT id, email, role, first_name, last_name, npi_number, organization, created_at FROM users WHERE id = $1';
+  const sql = 'SELECT id, email, role, first_name, last_name, npi_number, organization, is_enabled, created_at FROM users WHERE id = $1';
   const result = await query(sql, [id]);
   return result.rows[0] || null;
 }

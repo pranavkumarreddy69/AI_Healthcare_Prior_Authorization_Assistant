@@ -22,7 +22,9 @@ export default function ProtectedRoute({ allowedRoles }) {
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {
     // Redirect unauthorized role to their respective landing dashboard
-    const fallbackPath = user.role === 'REVIEWER' ? '/reviewer/dashboard' : '/provider/dashboard';
+    const fallbackPath = user.role === 'ADMIN' 
+      ? '/admin/dashboard' 
+      : (user.role === 'REVIEWER' ? '/reviewer/dashboard' : '/provider/dashboard');
     return <Navigate to={fallbackPath} replace />;
   }
 

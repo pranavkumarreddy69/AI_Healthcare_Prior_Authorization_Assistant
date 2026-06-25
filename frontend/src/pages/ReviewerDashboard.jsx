@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { dashboardService, requestService } from '../services/api';
+import { useAuth } from '../context/AuthContext';
 import { 
   FileText, 
   Search, 
@@ -16,6 +17,7 @@ import {
 } from 'lucide-react';
 
 export default function ReviewerDashboard() {
+  const { user } = useAuth();
   const [stats, setStats] = useState({
     total: 0,
     pending: 0,
@@ -24,6 +26,7 @@ export default function ReviewerDashboard() {
     rejected: 0,
   });
   const [requests, setRequests] = useState([]);
+  const [activeTab, setActiveTab] = useState('my-assignments');
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -61,6 +64,12 @@ export default function ReviewerDashboard() {
     e.preventDefault();
     fetchData();
   };
+
+  const hasAssignmentSupport = requests.length === 0 || requests.some(r => 'assigned_reviewer_id' in r);
+
+  const displayedRequests = (hasAssignmentSupport && activeTab === 'my-assignments')
+    ? requests.filter(r => r.assigned_reviewer_id === user?.id)
+    : requests;
 
   const getStatusBadge = (status) => {
     switch (status) {
@@ -170,6 +179,32 @@ export default function ReviewerDashboard() {
 
       {/* Review Queue List */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+        {/* Tabs */}
+        {hasAssignmentSupport && (
+          <div className="flex border-b border-slate-200 px-6 bg-slate-50/30">
+            <button
+              onClick={() => setActiveTab('my-assignments')}
+              className={`py-4 px-4 font-semibold text-sm border-b-2 transition-all cursor-pointer ${
+                activeTab === 'my-assignments'
+                  ? 'border-blue-600 text-blue-600'
+                  : 'border-transparent text-slate-500 hover:text-slate-700'
+              }`}
+            >
+              My Assignments
+            </button>
+            <button
+              onClick={() => setActiveTab('all-requests')}
+              className={`py-4 px-4 font-semibold text-sm border-b-2 transition-all cursor-pointer ${
+                activeTab === 'all-requests'
+                  ? 'border-blue-600 text-blue-600'
+                  : 'border-transparent text-slate-500 hover:text-slate-700'
+              }`}
+            >
+              All Available Requests
+            </button>
+          </div>
+        )}
+
         {/* Table Filters Header */}
         <div className="p-6 border-b border-slate-100 flex flex-col md:flex-row gap-4 items-center justify-between">
           <form onSubmit={handleSearchSubmit} className="w-full md:w-80 relative">
@@ -247,7 +282,7 @@ export default function ReviewerDashboard() {
               <Loader2 className="h-8 w-8 text-blue-600 animate-spin" />
               <span className="text-sm text-slate-500">Loading claims evaluation queue...</span>
             </div>
-          ) : requests.length === 0 ? (
+          ) : displayedRequests.length === 0 ? (
             <div className="text-center py-20">
               <FileText className="mx-auto h-12 w-12 text-slate-300 mb-4" />
               <h3 className="text-lg font-semibold text-slate-900">Review queue is empty</h3>
@@ -267,7 +302,7 @@ export default function ReviewerDashboard() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-sm text-slate-800">
-                {requests.map((request) => (
+                {displayedRequests.map((request) => (
                   <tr 
                     key={request.id} 
                     className="hover:bg-slate-50/70 transition-colors cursor-pointer"

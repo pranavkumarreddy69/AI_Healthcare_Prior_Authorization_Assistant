@@ -57,10 +57,16 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const logout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user_role');
-    setUser(null);
+  const logout = async () => {
+    try {
+      await authService.logout();
+    } catch (error) {
+      console.error('Logout request failed:', error.message);
+    } finally {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user_role');
+      setUser(null);
+    }
   };
 
   const value = {
@@ -72,6 +78,7 @@ export const AuthProvider = ({ children }) => {
     isAuthenticated: !!user,
     isProvider: user?.role === 'PROVIDER',
     isReviewer: user?.role === 'REVIEWER',
+    isAdmin: user?.role === 'ADMIN',
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

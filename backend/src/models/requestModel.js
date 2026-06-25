@@ -59,9 +59,12 @@ async function findAll({ userId, role, status, search }) {
   let sql = `
     SELECT r.id, r.patient_name, r.patient_dob, r.patient_policy_number, 
            r.diagnosis_code, r.treatment_code, r.status, r.created_at, r.updated_at,
+           r.assigned_reviewer_id,
+           COALESCE(rev.first_name || ' ' || rev.last_name, 'Unassigned') AS reviewer_name,
            u.first_name || ' ' || u.last_name AS provider_name, u.organization AS provider_organization
     FROM prior_auth_requests r
     JOIN users u ON r.provider_id = u.id
+    LEFT JOIN users rev ON r.assigned_reviewer_id = rev.id
     WHERE 1=1
   `;
   const values = [];
@@ -211,6 +214,34 @@ async function getStats({ userId, role }) {
   return result.rows[0];
 }
 
+/**
+ * Assign a reviewer to a request
+ */
+async function assignReviewer(requestId, reviewerId) {
+  const sql = `
+    UPDATE prior_auth_requests
+    SET assigned_reviewer_id = $1, updated_at = CURRENT_TIMESTAMP
+    WHERE id = $2
+    RETURNING *
+  `;
+  const result = await query(sql, [reviewerId, requestId]);
+  return result.rows[0];
+}
+
+/**
+ * Bulk assign a reviewer to multiple requests
+ */
+async function bulkAssignReviewers(requestIds, reviewerId) {
+  const sql = `
+    UPDATE prior_auth_requests
+    SET assigned_reviewer_id = $1, updated_at = CURRENT_TIMESTAMP
+    WHERE id = ANY($2)
+    RETURNING *
+  `;
+  const result = await query(sql, [reviewerId, requestIds]);
+  return result.rows;
+}
+
 module.exports = {
   create,
   saveAIResult,
@@ -219,7 +250,9 @@ module.exports = {
   logStatusChange,
   getStatusTimeline,
   submitReview,
-  getStats
+  getStats,
+  assignReviewer,
+  bulkAssignReviewers
 };
 
 

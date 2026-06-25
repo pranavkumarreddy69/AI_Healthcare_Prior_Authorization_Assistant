@@ -11,5 +11,6 @@ router.post('/login', validateLogin, authController.login);
 
 // Protected routes
 router.get('/me', requireAuth, authController.getMe);
+router.post('/logout', requireAuth, authController.logout);
 
 module.exports = router;

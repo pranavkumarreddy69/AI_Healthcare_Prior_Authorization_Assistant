@@ -53,6 +53,10 @@ export const authService = {
     const res = await api.get('/auth/me');
     return res.data;
   },
+  logout: async () => {
+    const res = await api.post('/auth/logout');
+    return res.data;
+  },
 };
 
 // Prior Authorization Requests Service Endpoints
@@ -79,6 +83,46 @@ export const requestService = {
 export const dashboardService = {
   getStats: async () => {
     const res = await api.get('/dashboard/stats');
+    return res.data;
+  },
+};
+
+// Admin Service Endpoints
+export const adminService = {
+  getStats: async () => {
+    const res = await api.get('/admin/stats');
+    return res.data;
+  },
+  getAllUsers: async () => {
+    const res = await api.get('/admin/users');
+    return res.data;
+  },
+  createUser: async (userData) => {
+    const res = await api.post('/admin/users', userData);
+    return res.data;
+  },
+  editUser: async (id, userData) => {
+    const res = await api.put(`/admin/users/${id}`, userData);
+    return res.data;
+  },
+  toggleUserEnabled: async (id) => {
+    const res = await api.patch(`/admin/users/${id}/toggle`);
+    return res.data;
+  },
+  resetPassword: async (id, password) => {
+    const res = await api.post(`/admin/users/${id}/reset-password`, { password });
+    return res.data;
+  },
+  getRequests: async () => {
+    const res = await api.get('/admin/requests');
+    return res.data;
+  },
+  assignReviewer: async (id, reviewerId) => {
+    const res = await api.patch(`/admin/requests/${id}/assign`, { reviewerId });
+    return res.data;
+  },
+  bulkAssignReviewers: async (requestIds, reviewerId) => {
+    const res = await api.patch('/admin/requests/bulk-assign', { requestIds, reviewerId });
     return res.data;
   },
 };
